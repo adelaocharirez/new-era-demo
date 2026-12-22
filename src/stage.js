@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import {build,studio} from './model.js';
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=t=>{t=cl(t);return t*t*t*(t*(6*t-15)+10)},seg=(p,a,b)=>ss((p-a)/(b-a)),mix=(a,b,t)=>a+(b-a)*t;
-export async function create(canvas,{breathe,dpr=2,keep=false}={}){
+export async function create(canvas,{breathe,dpr=2,keep=false,logo}={}){
   const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:keep});
   r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(22,1,1,80);
   scene.environment=studio(r);await breathe?.();
-  const C=await build(breathe);const spin=new THREE.Group();spin.add(C.root);C.root.position.y=.05;scene.add(spin);
+  const C=await build(breathe,logo);const spin=new THREE.Group();spin.add(C.root);C.root.position.y=.05;scene.add(spin);
   const key=new THREE.DirectionalLight(0xfff6ea,1.5);key.position.set(-5,6,8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-4,right:4,top:6.5,bottom:-6.5,near:1,far:24});key.shadow.radius=4;key.shadow.bias=-.0006;key.shadow.normalBias=.012;scene.add(key);
   let aspect=1;
   const size=(w,h,d=dpr)=>{aspect=w/h;r.setPixelRatio(Math.min(d,window.devicePixelRatio||1,dpr));r.setSize(w,h,false);cam.aspect=aspect;cam.updateProjectionMatrix()};

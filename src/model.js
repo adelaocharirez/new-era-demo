@@ -1,4 +1,4 @@
-// Unbranded barber clippers, built entirely from code. y = up (blade end), z = front.
+// Barber clippers (no maker's name, just the shop's logo), built entirely from code. y = up (blade end), z = front.
 import * as THREE from 'three';
 const {sin,cos,abs,pow,sign,PI,min,max,sqrt,exp}=Math;
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -74,7 +74,8 @@ export function studio(renderer){ // softboxes that the metal actually reflects
   g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));m.position.set(1.5,1.5,10);s.add(m)} // big front card, bright left to dark right
   const p=new THREE.PMREMGenerator(renderer),t=p.fromScene(s,.012,.1,60).texture;p.dispose();s.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});return t}
 
-export async function build(breathe=async()=>{}){
+export async function build(breathe=async()=>{},logoURL='media/logo-decal.webp'){
+  const ASPECT=2.3244;
   seed=7;const root=new THREE.Group(),parts=[];
   const br=brushed([1.5,.3]),brX=brushed([1.6,.7]),gr=grain([9,9]);await breathe();
   const P=o=>new THREE.MeshPhysicalMaterial(o);
@@ -87,7 +88,7 @@ export async function build(breathe=async()=>{}){
     cutter:P({color:0x6f747a,metalness:1,roughness:.40,roughnessMap:brX,bumpMap:brX,bumpScale:.1}),
     screw:P({color:0xb4b8bd,metalness:1,roughness:.24}),
     dark:P({color:0x050506,metalness:.2,roughness:.7}),
-    red:P({color:0xc10d20,metalness:.9,roughness:.24,clearcoat:.6,clearcoatRoughness:.12}),
+    red:P({color:0xd00c16,metalness:.9,roughness:.24,clearcoat:.6,clearcoatRoughness:.12}),
     copper:P({color:0xc8703a,metalness:1,roughness:.3}),
     brass:P({color:0xd3a550,metalness:1,roughness:.26}),
     wrap:P({color:0x23262b,metalness:.1,roughness:.38,clearcoat:.5,clearcoatRoughness:.25}),
@@ -114,7 +115,10 @@ export async function build(breathe=async()=>{}){
   for(const y of[.35,-.25,-2.1]){const p=prof(y),s=new THREE.Shape();s.moveTo(-p.w*.86,0);s.lineTo(p.w*.86,0);s.lineTo(p.w*.7,-p.d*.72);s.lineTo(-p.w*.7,-p.d*.72);const h=new THREE.Path();h.absarc(0,.02,.36,PI,2*PI);s.holes.length=0;
     const rib=new THREE.Shape();rib.moveTo(-p.w*.88,-.02);rib.lineTo(-.36,-.02);rib.absarc(0,-.02,.36,PI,2*PI,false);rib.lineTo(p.w*.88,-.02);rib.lineTo(p.w*.74,-p.d*.8);rib.lineTo(-p.w*.74,-p.d*.8);
     const g=new THREE.ExtrudeGeometry(rib,{depth:.035,bevelEnabled:false,curveSegments:24});g.rotateX(PI/2);mesh(g,M.inner,rear,0,y,p.z)}
-  mesh(plate(-2.55,1.5,.40),M.plate,front);await breathe();
+  mesh(plate(-2.55,1.5,.485),M.plate,front);
+  const LW=.93,LH=LW/ASPECT,ly=-.42,logoG=grid(48,24,(u,v)=>{const x=(u-.5)*LW,y=ly+(v-.5)*LH;return[x,y,frontZ(x,y)+.0275,u,v]});
+  const tx=await new THREE.TextureLoader().loadAsync(logoURL).catch(()=>null);
+  if(tx){tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;const o=mesh(logoG,P({map:tx,transparent:true,metalness:0,roughness:.5,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.32,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),front);o.castShadow=false}await breathe();
   // thumb switch in its slot
   const sy=.72,sz=frontZ(0,sy)+.022;
   const slot=new THREE.Mesh(ext(rr(new THREE.Shape(),-.115,-.33,.23,.66,.114),.02,.006),M.dark);slot.position.set(0,sy,sz-.004);front.add(slot);
